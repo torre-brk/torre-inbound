@@ -300,6 +300,7 @@ function renameDest(orig, consig){
   const m = String(consig||'').match(/^\s*([A-Z]{0,2}\d+)/i);
   if(m && DEST_CODE_MAP[m[1].toUpperCase()]) return DEST_CODE_MAP[m[1].toUpperCase()];
   const n = norm(orig);
+  if(/^specialpack\b/.test(n)) return 'SPECIALPACK'; // qualquer variação do nome
   return DEST_MAP[n] || String(orig??'').trim();
 }
 /* Padronização dos fornecedores pelo código do Expedidor (coluna F; se ausente, sufixo da DT) */
@@ -385,6 +386,7 @@ const FORN_FINAL_MAP = {
 function renameForn(l){
   const c = vendorCode(l);
   const r = (c && FORN_MAP[c]) || FORN_NAME_MAP[norm(l.fornOrig)] || cleanForn(l.fornOrig);
+  if(/^specialpack\b/.test(norm(l.fornOrig))) return 'SPECIALPACK';
   return FORN_FINAL_MAP[norm(r)] || FORN_FINAL_MAP[norm(l.fornOrig)] || r;
 }
 const EM_ANDAMENTO = ['Seguindo p/ Origem','Na origem','Seguindo p/Destino','No destino'];
