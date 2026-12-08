@@ -391,6 +391,7 @@ function renameForn(l){
   if(/^maila\b/.test(norm(l.fornOrig))) return 'MAILA';
   return FORN_FINAL_MAP[norm(r)] || FORN_FINAL_MAP[norm(l.fornOrig)] || r;
 }
+const isHubItupeva = l => [l.forn, l.dest].some(x => /hub itupeva/.test(norm(x)));
 const EM_ANDAMENTO = ['Seguindo p/ Origem','Na origem','Seguindo p/Destino','No destino'];
 /* Pendente com placa preenchida passa a Seguindo p/ Origem */
 const hasPlaca = p => !/^[\s\-–—0.]*$/.test(String(p??'')) && !/^(n\/?a|nao informado|sem placa)$/.test(norm(p));
@@ -696,6 +697,8 @@ function setData(d){
   const ga = document.getElementById('goAudit'); if(ga) ga.onclick = ()=>{ const a=document.getElementById('auditBox'); a.open=true; a.scrollIntoView({behavior:'smooth'}); };
   d.loads.forEach(l=>{ if(l.destOrig) l.dest = renameDest(l.destOrig, l.consig); if(l.fornOrig==null) l.fornOrig = l.forn; l.forn = renameForn(l); });
   applySeguindoOrigem(d.loads);
+  // Exclusão: toda viagem com HUB ITUPEVA na origem ou no destino
+  { const antes = d.loads.length; d.loads = d.loads.filter(l=>!isHubItupeva(l)); d.stats.hubItupeva = (d.stats.hubItupeva||0) + (antes - d.loads.length); }
   Object.keys(F).forEach(k=>F[k]='');
   // Mais de um dia de coleta na base: abre filtrado no dia atual (horário de Brasília), se ele existir
   const hoje = dayKey(nowOperacao());
@@ -706,7 +709,7 @@ function setData(d){
 }
 
 function renderNotes(){
-  let t = 'Programação pela data de coleta (coluna H). Excluídos antes dos cálculos: registros sem destino, origem ALIMENTOS WILSON LTDA, origem UBI Fca Valinhos, transportadora Guerra e viagens de Armazens Gerais Sul das Gerais para UBI Fca Pouso Alegre. Destinos com nomes padronizados (ex.: UBI Fca Indaiatuba → UBI Indaiatuba, UNILEVER BRASIL INDL LTDA → UBI Suape; as duas AGE unificadas em AGE DO BRASIL). ';
+  let t = 'Programação pela data de coleta (coluna H). Excluídos antes dos cálculos: registros sem destino, origem ALIMENTOS WILSON LTDA, origem UBI Fca Valinhos, transportadora Guerra, viagens de Armazens Gerais Sul das Gerais para UBI Fca Pouso Alegre e todas as viagens com HUB ITUPEVA na origem ou no destino. Destinos com nomes padronizados (ex.: UBI Fca Indaiatuba → UBI Indaiatuba, UNILEVER BRASIL INDL LTDA → UBI Suape; as duas AGE unificadas em AGE DO BRASIL). ';
   t += 'Uma carga por Movimentação: prevalece a linha com Event Arrived-Pickup preenchido, depois a com mais eventos; campos vazios são completados pelas demais linhas e divergências ficam registradas na auditoria. ';
   t += 'Pendente = Carga Aceita + Shipment Confirmed + Aguardando início, sem placa. Seguindo p/ Origem = mesmos status, com placa preenchida. Em andamento = Seguindo p/ Origem + Na origem + Seguindo p/Destino (inclui Posicionamento) + No destino. Entrega Realizada = Entrega Finalizada + Finalizado pelo Raio. Status fora da tabela aparece como "Status não mapeado". ';
   t += 'Atualização a partir do relatório enviado, sem integração automática com BY ou OTM.';
@@ -916,19 +919,19 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !document.getEl
 const EXCL = l => (/armazens gerais sul das gerais/.test(norm(l.fornOrig||l.forn)) && /ubi.*pouso alegre/.test(norm(l.destOrig))) || /alimentos wilson/.test(norm(l.fornOrig||l.forn)) || /ubi fca valinhos/.test(norm(l.fornOrig||l.forn)) || /guerra/.test(norm(l.transp)) || !l.destOrig;
 function renderAudit(filtered){
   const s = DATA.stats, L = DATA.loads, M = DATA.meta;
-  const excl = s.semDestino+s.wilson+s.valinhos+s.guerra+(s.armazensPA||0)+s.semDT;
+  const excl = s.semDestino+s.wilson+s.valinhos+s.guerra+(s.armazensPA||0)+(s.hubItupeva||0)+s.semDT;
   const byStage = c => L.filter(l=>l.status===c).length;
   const sum5 = STAGES.reduce((a,x)=>a+byStage(x.k),0), unm = byStage(UNMAPPED);
   const v = [];
   const add = (ok,t,d) => v.push({ok,t,d});
-  add(s.aposExclusao - s.duplicadas === L.length, 'Validação 1 · Volume', `${s.linhas} linhas recebidas · ${excl} excluídas · ${s.aposExclusao} após exclusões · ${s.duplicadas} linhas duplicadas consolidadas · ${L.length} DTs únicas`);
+  add(s.aposExclusao - s.duplicadas === L.length + (s.hubItupeva||0), 'Validação 1 · Volume', `${s.linhas} linhas recebidas · ${excl} excluídas · ${s.aposExclusao - (s.hubItupeva||0)} após exclusões · ${s.duplicadas} linhas duplicadas consolidadas · ${L.length} DTs únicas`);
   add(unm ? 'att' : sum5===L.length, 'Validação 2 · Status', unm ? `Os ${STAGES.length} status somam ${sum5} de ${L.length}. ${unm} DT${unm>1?'s':''} com status não mapeado aguardam validação.` : `Pendente + Seguindo p/ Origem + Na origem + Seguindo p/Destino + No destino + Entrega Realizada = ${sum5} = total programado.`);
   add(MATRIX_CHECK && MATRIX_CHECK.rowSum===MATRIX_CHECK.total, 'Validação 3 · Matriz', `Soma das linhas da matriz: ${MATRIX_CHECK?.rowSum} · DTs na seleção atual: ${MATRIX_CHECK?.total}`);
   add(MATRIX_CHECK && MATRIX_CHECK.cellsOk, 'Validação 4 · Detalhamento', 'Cada número da matriz abre exatamente o mesmo conjunto de DTs; colunas de status somam as Programadas em todas as linhas.');
   const fk = filtered.length === filtered.filter(l=>STAGE_ORDER[l.status]!=null).length;
   add(fk, 'Validação 5 · Filtros', `Seleção atual: ${filtered.length} DTs, usadas igualmente em indicadores, matriz e detalhamento.`);
   add(new Set(L.map(l=>l.dt)).size===L.length, 'Validação 6 · Duplicidades', `${s.dtsDuplicadas} DT${s.dtsDuplicadas===1?'':'s'} com mais de uma linha, consolidada${s.dtsDuplicadas===1?'':'s'} em um único registro.`);
-  add(!L.some(EXCL), 'Validação 7 · Exclusões', `Sem destino: ${s.semDestino} · ALIMENTOS WILSON: ${s.wilson} · UBI Fca Valinhos: ${s.valinhos} · Guerra: ${s.guerra} · Armazens Gerais Sul das Gerais → UBI Fca Pouso Alegre: ${s.armazensPA??'base anterior à regra'}${s.semDT?` · sem DT: ${s.semDT}`:''}. Nenhuma presente nos totais.`);
+  add(!L.some(l=>EXCL(l)||isHubItupeva(l)), 'Validação 7 · Exclusões', `Sem destino: ${s.semDestino} · ALIMENTOS WILSON: ${s.wilson} · UBI Fca Valinhos: ${s.valinhos} · Guerra: ${s.guerra} · Armazens Gerais Sul das Gerais → UBI Fca Pouso Alegre: ${s.armazensPA??'base anterior à regra'} · HUB ITUPEVA (origem ou destino): ${s.hubItupeva||0}${s.semDT?` · sem DT: ${s.semDT}`:''}. Nenhuma presente nos totais.`);
   const fails = v.filter(x=>x.ok===false).length, atts = v.filter(x=>x.ok==='att').length;
   document.getElementById('auditSum').textContent = `${7-fails-atts} de 7 validações ok${atts?` · ${atts} em atenção`:''}${fails?` · ${fails} com falha`:''} · ${DATA.inc.length} inconsistências`;
   const badge = ok => ok===true ? '<span class="ok">OK</span>' : ok==='att' ? '<span class="att">ATENÇÃO</span>' : '<span class="fail">FALHA</span>';
