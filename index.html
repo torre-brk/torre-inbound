@@ -382,8 +382,51 @@ const FORN_FINAL_MAP = {
   'penha embalagens bahia':'PENHA',
   'nouryon pulp and performance':'NOURYON PULP',
   'quimicos e solucoes sustentaveis':'QUÍMICOS E SOLUÇÕES',
-  'ball aerosol packaging brasil':'BALL AEROSOL'
+  'ball aerosol packaging brasil':'BALL AEROSOL',
+  'barry callebaut b i com p alim':'BARRY CALLEBAUT',
+  'ccl industries':'CCL',
+  'corbion produtos renovaveis':'CORBION',
+  'dow brasil sudeste industrial':'DOW',
+  'elementis specialties do brasil qui':'ELEMENTIS',
+  'evonik brasil':'EVONIK',
+  'flopam do brasil industria quimica':'FLOPAM',
+  'globoplast ind com plasticos':'GLOBOPLAST',
+  'industria quimica anastacio':'ANASTACIO',
+  'innospec do brasil importacao':'INNOSPEC',
+  'jamaica embalagem':'JAMAICA',
+  'lanxess industria de produtos quimi':'LANXESS',
+  'lubrizol do brasil aditivos':'LUBRIZOL',
+  'mesquita sts':'MESQUITA',
+  'moeve quimica brasil':'MOEVE',
+  'porto seco armazenagem':'PORTO SECO',
+  'reinami armz gerais':'REINAMI',
+  'sens cosm techn cor imp exp br':'SENS',
+  'silgan dispensing systems brazil':'SILGAN',
+  'singular envio logistica integrada':'SINGULAR',
+  'ubi fca pouso alegre':'UBI Pouso Alegre'
 };
+/* Transportadoras: nomes curtos (pelo nome da base) */
+const TRANSP_MAP = {
+  'aranao transportes rodoviarios ltda':'ARANAO','brlog logistica ltda':'BRLOG','c a rezende transportes ltda me':'C A REZENDE',
+  'danbel transportes ltda':'DANBEL','dia entregue transp enc urg ltda me':'DIA ENTREGUE','f c logistics brazil ltda me':'F C LOGISTICS',
+  'fenix transcar transp rodoviar ltda':'FENIX TRANSCAR','jb transportes logistica e':'JB TRANSPORTES','n minas transp e locacoes ltda':'N MINAS',
+  'petony transportes ltda':'PETONY','quimitrans transportes ltda':'QUIMITRANS','rodotril transporte de cargas ltda':'RODOTRIL',
+  's44 logistica e transporte ltda':'S44 LOGISTICA','sao joaquim transportes ltda':'SAO JOAQUIM','t g logistica e transportes ltda':'TG LOGISTICA',
+  'transmaroni transportes brasil rodo':'TRANSMARONI','transportadora gerbi ltda':'GERBI','transportadora h f cargas ltda':'HF CARGAS',
+  'transportes cavalinho ltda':'CAVALINHO','transtassi ltda':'TRANSTASSI','tres transportes ltda':'TRES TRANSPORTES','v g e transportes ltda':'VGE'
+};
+/* Transportadora nova, fora da lista: tira sufixos societários e palavras genéricas do fim/começo */
+function renameTransp(n){
+  const o = String(n??'').trim(); if(!o) return o;
+  if(TRANSP_MAP[norm(o)]) return TRANSP_MAP[norm(o)];
+  let w = o.toUpperCase().replace(/[.,]/g,' ').split(/\s+/).filter(Boolean);
+  const legal = new Set(['LTDA','ME','EPP','EIRELI','SA','S/A']);
+  const gen = new Set(['TRANSPORTES','TRANSPORTE','TRANSP','RODOVIARIOS','RODOVIARIO','RODOVIAR','RODO','LOGISTICA','DE','DO','E','CARGAS']);
+  w = w.filter((x,i,a)=>!legal.has(x) && !(x==='S' && a[i+1]==='A') && !(x==='A' && a[i-1]==='S'));
+  while(w.length>1 && gen.has(w[w.length-1])) w.pop();
+  while(w.length>1 && /^TRANSPORTADORA$|^TRANSPORTES$/.test(w[0])) w.shift();
+  return w.join(' ') || o;
+}
 function renameForn(l){
   const c = vendorCode(l);
   const r = (c && FORN_MAP[c]) || FORN_NAME_MAP[norm(l.fornOrig)] || cleanForn(l.fornOrig);
@@ -695,7 +738,7 @@ function setData(d){
   ib.hidden = !parts.length;
   if(parts.length) document.getElementById('incMsg').innerHTML = `<b>Atenção:</b> ${esc(parts.join(' · '))}. <button type="button" id="goAudit">Ver auditoria</button>`;
   const ga = document.getElementById('goAudit'); if(ga) ga.onclick = ()=>{ const a=document.getElementById('auditBox'); a.open=true; a.scrollIntoView({behavior:'smooth'}); };
-  d.loads.forEach(l=>{ if(l.destOrig) l.dest = renameDest(l.destOrig, l.consig); if(l.fornOrig==null) l.fornOrig = l.forn; l.forn = renameForn(l); });
+  d.loads.forEach(l=>{ if(l.destOrig) l.dest = renameDest(l.destOrig, l.consig); if(l.fornOrig==null) l.fornOrig = l.forn; l.forn = renameForn(l); if(l.transpOrig==null) l.transpOrig = l.transp; l.transp = renameTransp(l.transpOrig); });
   applySeguindoOrigem(d.loads);
   // Exclusão: toda viagem com HUB ITUPEVA na origem ou no destino
   { const antes = d.loads.length; d.loads = d.loads.filter(l=>!isHubItupeva(l)); d.stats.hubItupeva = (d.stats.hubItupeva||0) + (antes - d.loads.length); }
