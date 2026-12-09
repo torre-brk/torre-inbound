@@ -78,10 +78,26 @@ main.wrap{padding-block:16px 40px;display:flex;flex-direction:column;gap:18px}
 .kpi.late.zero .val{color:var(--fg)}
 
 .filters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) auto;align-items:end;gap:10px 10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.filters label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:0;flex:1 1 170px}
-.filters input{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13.5px;text-transform:none;letter-spacing:0;font-weight:500;width:100%;font-family:var(--f-mono)}
+.filters > label, .filters > .fld{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:0;flex:1 1 170px}
+.filters > label > input{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13.5px;text-transform:none;letter-spacing:0;font-weight:500;width:100%;font-family:var(--f-mono)}
 .filters input::placeholder{font-family:var(--f-body);color:var(--muted);opacity:.8}
 .filters select{text-overflow:ellipsis;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13.5px;text-transform:none;letter-spacing:0;font-weight:500;width:100%}
+.ms{position:relative;min-width:0}
+.ms-btn{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13.5px;font-weight:500;color:var(--fg);text-transform:none;letter-spacing:0;cursor:pointer;min-height:37px}
+.ms-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-btn::after{content:"▾";color:var(--muted);font-size:11px;flex:none}
+.ms-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ms-btn[disabled]{opacity:.55;cursor:default}
+.ms.on .ms-btn{border-color:var(--accent);color:var(--accent)}
+.ms-pop{position:absolute;z-index:15;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(360px,90vw);background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:8px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--fg)}
+.ms-search{box-sizing:border-box;width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;margin-bottom:6px}
+.ms-acts{display:flex;gap:12px;padding:2px 4px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ms-acts button{all:unset;cursor:pointer;color:var(--accent);font-size:12px;font-weight:600}
+.ms-list{max-height:260px;overflow:auto;display:flex;flex-direction:column}
+.ms-opt{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:5px;font-size:13px;cursor:pointer;white-space:nowrap}
+.ms-opt:hover{background:var(--surface-2)}
+.ms-opt input{width:15px;height:15px;accent-color:var(--accent);margin:0;flex:none}
+.ms-empty{padding:6px;color:var(--muted);font-size:12.5px}
 .clear{background:var(--brand);color:var(--brand-fg);border:0;border-radius:6px;padding:9px 16px;font-weight:600;letter-spacing:.04em;cursor:pointer;white-space:nowrap;height:37px}
 @media (max-width:1100px){.filters{grid-template-columns:repeat(4,minmax(0,1fr))}.clear{grid-column:-2/-1}}
 @media (max-width:620px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.clear{grid-column:1/-1}}
@@ -209,13 +225,13 @@ details.panel[open]>summary{border-bottom:1px solid var(--line)}
   <section class="kpis" id="kpis" aria-label="Indicadores"></section>
 
   <section class="filters" aria-label="Filtros">
-    <label for="fData">Data de coleta<select id="fData"></select></label>
+    <div class="fld"><span id="fDataL">Data de coleta</span><div class="ms" id="fData" aria-labelledby="fDataL"></div></div>
     <label for="fDT">DT<input id="fDT" type="search" inputmode="search" autocomplete="off" placeholder="Ex.: 98800524" title="Digite o número da DT, sem zeros à esquerda. Para várias, separe por espaço ou vírgula."></label>
-    <label for="fForn">Fornecedor<select id="fForn"></select></label>
-    <label for="fDest">Destino<select id="fDest"></select></label>
-    <label for="fTransp">Transportadora<select id="fTransp"></select></label>
-    <label for="fRota">Rota<select id="fRota" title="Curta: até 349 km · Longa: 350 km ou mais (Distância total)"></select></label>
-    <label for="fStatus">Status<select id="fStatus"></select></label>
+    <div class="fld"><span id="fFornL">Fornecedor</span><div class="ms" id="fForn" aria-labelledby="fFornL"></div></div>
+    <div class="fld"><span id="fDestL">Destino</span><div class="ms" id="fDest" aria-labelledby="fDestL"></div></div>
+    <div class="fld"><span id="fTranspL">Transportadora</span><div class="ms" id="fTransp" aria-labelledby="fTranspL"></div></div>
+    <div class="fld"><span id="fRotaL">Rota</span><div class="ms" id="fRota" aria-labelledby="fRotaL" title="Curta: até 349 km · Longa: 350 km ou mais (Distância total)"></div></div>
+    <div class="fld"><span id="fStatusL">Status</span><div class="ms" id="fStatus" aria-labelledby="fStatusL"></div></div>
     <button class="clear" id="btnClear" type="button">LIMPAR FILTROS</button>
   </section>
 
@@ -656,7 +672,8 @@ function sampleRows(){
 /* ====== Estado ====== */
 const LS_KEY = 'torre-inbound-base-v2';
 let DATA = null;
-const F = {dt:'',data:'',dest:'',forn:'',transp:'',rota:'',status:''};
+const F = {dt:'',data:[],dest:[],forn:[],transp:[],rota:[],status:[]};
+function resetF(){ F.dt=''; ['data','dest','forn','transp','rota','status'].forEach(k=>F[k]=[]); }
 /* Distância total: "292.9 KILOMETER" = 292 km; "2,695.7 KILOMETER" = 2.695 km (vírgula = milhar; descarta o que vem depois do ponto) */
 function parseDist(v){
   if(v==null || v==='') return null;
@@ -699,10 +716,10 @@ function setData(d){
   applySeguindoOrigem(d.loads);
   // Exclusão: toda viagem com HUB ITUPEVA na origem ou no destino
   { const antes = d.loads.length; d.loads = d.loads.filter(l=>!isHubItupeva(l)); d.stats.hubItupeva = (d.stats.hubItupeva||0) + (antes - d.loads.length); }
-  Object.keys(F).forEach(k=>F[k]='');
+  resetF();
   // Mais de um dia de coleta na base: abre filtrado no dia atual (horário de Brasília), se ele existir
   const hoje = dayKey(nowOperacao());
-  if(days.length>1 && days.includes(hoje)) F.data = hoje;
+  if(days.length>1 && days.includes(hoje)) F.data = [hoje];
   refreshLate();
   renderNotes();
   render();
@@ -721,19 +738,67 @@ function applyFilters(skip){
   const terms = dtTerms(F.dt);
   return DATA.loads.filter(l =>
     (skip==='dt' || matchDT(l, terms)) &&
-    (skip==='data'   || !F.data   || (F.data==='__none' ? l.coleta==null : (l.coleta!=null && dayKey(l.coleta)===F.data))) &&
-    (skip==='dest'   || !F.dest   || l.dest===F.dest) &&
-    (skip==='forn'   || !F.forn   || l.forn===F.forn) &&
-    (skip==='transp' || !F.transp || l.transp===F.transp) &&
-    (skip==='rota'   || !F.rota   || (F.rota==='__none' ? rotaDe(l)==null : rotaDe(l)===F.rota)) &&
-    (skip==='status' || !F.status || (F.status==='__late' ? l.late : l.status===F.status)));
+    (skip==='data'   || !F.data.length   || F.data.includes(l.coleta==null ? '__none' : dayKey(l.coleta))) &&
+    (skip==='dest'   || !F.dest.length   || F.dest.includes(l.dest)) &&
+    (skip==='forn'   || !F.forn.length   || F.forn.includes(l.forn)) &&
+    (skip==='transp' || !F.transp.length || F.transp.includes(l.transp)) &&
+    (skip==='rota'   || !F.rota.length   || F.rota.includes(rotaDe(l) ?? '__none')) &&
+    (skip==='status' || !F.status.length || F.status.some(x => x==='__late' ? l.late : l.status===x)));
 }
+/* Filtro com seleção múltipla (caixas de marcar) */
+let MS_OPEN = null;
 function fillSelect(id, key, allLabel, values, labels){
-  const el = document.getElementById(id);
-  if(F[key] && !values.includes(F[key])) values.push(F[key]);
-  el.innerHTML = `<option value="">${allLabel}</option>` + values.map(v=>`<option value="${esc(v)}">${esc(labels?labels(v):v)}</option>`).join('');
-  el.value = F[key];
+  const box = document.getElementById(id);
+  values = values.slice(); F[key].forEach(v=>{ if(!values.includes(v)) values.push(v); });
+  const lab = v => labels ? labels(v) : v;
+  const sel = F[key];
+  const txt = !sel.length ? allLabel : sel.length===1 ? lab(sel[0]) : `${sel.length} selecionados`;
+  box.classList.toggle('on', sel.length>0);
+  box._ms = {key, values, lab};
+  if(MS_OPEN===id && box.querySelector('.ms-pop')){ // aberto: só atualiza texto e marcações
+    box.querySelector('.ms-btn span').textContent = txt;
+    box.querySelectorAll('.ms-opt input').forEach(c=>c.checked = sel.includes(c.value));
+    return;
+  }
+  box.innerHTML = `<button type="button" class="ms-btn" aria-haspopup="true" aria-expanded="false"><span>${esc(txt)}</span></button>`;
+  box.querySelector('.ms-btn').title = sel.length>1 ? sel.map(lab).join(', ') : '';
 }
+function openMS(box){
+  const {key, values, lab} = box._ms;
+  closeMS();
+  MS_OPEN = box.id;
+  box.querySelector('.ms-btn').setAttribute('aria-expanded','true');
+  const pop = document.createElement('div'); pop.className = 'ms-pop';
+  pop.innerHTML = (values.length>8 ? `<input type="search" class="ms-search" placeholder="Buscar…" aria-label="Buscar">` : '')
+    + `<div class="ms-acts"><button type="button" data-a="all">Marcar todos</button><button type="button" data-a="none">Limpar</button></div>`
+    + `<div class="ms-list">${values.length ? values.map(v=>`<label class="ms-opt"><input type="checkbox" value="${esc(v)}"${F[key].includes(v)?' checked':''}><span>${esc(lab(v))}</span></label>`).join('') : '<div class="ms-empty">Sem opções</div>'}</div>`;
+  box.appendChild(pop);
+  pop.addEventListener('change', e=>{
+    if(!e.target.matches('.ms-opt input')) return;
+    const v = e.target.value;
+    F[key] = e.target.checked ? [...F[key].filter(x=>x!==v), v] : F[key].filter(x=>x!==v);
+    render();
+  });
+  pop.querySelectorAll('.ms-acts button').forEach(b=>b.onclick=()=>{
+    const vis = [...pop.querySelectorAll('.ms-opt')].filter(o=>!o.hidden).map(o=>o.querySelector('input').value);
+    F[key] = b.dataset.a==='all' ? [...new Set([...F[key], ...vis])] : F[key].filter(x=>!vis.includes(x));
+    render();
+  });
+  const q = pop.querySelector('.ms-search');
+  if(q){ q.addEventListener('input', ()=>{ const t = norm(q.value); pop.querySelectorAll('.ms-opt').forEach(o=>o.hidden = t && !norm(o.textContent).includes(t)); }); q.focus(); }
+}
+function closeMS(){
+  if(!MS_OPEN) return;
+  const box = document.getElementById(MS_OPEN); MS_OPEN = null;
+  if(box){ const p = box.querySelector('.ms-pop'); if(p) p.remove(); const b = box.querySelector('.ms-btn'); if(b) b.setAttribute('aria-expanded','false'); }
+  render();
+}
+document.addEventListener('click', e=>{
+  const btn = e.target.closest('.ms-btn');
+  if(btn){ const box = btn.closest('.ms'); if(btn.disabled) return; if(MS_OPEN===box.id) closeMS(); else openMS(box); return; }
+  if(MS_OPEN && !e.target.closest('.ms-pop')) closeMS();
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && MS_OPEN){ const id = MS_OPEN; closeMS(); const b = document.querySelector('#'+id+' .ms-btn'); if(b) b.focus(); } });
 function renderFilters(){
   const uniq = arr => [...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   const dl = applyFilters('data');
@@ -746,7 +811,7 @@ function renderFilters(){
   const temDist = DATA.loads.some(l=>l.dist!=null), rotas = ['curta','longa'];
   if(temDist && DATA.loads.some(l=>l.dist==null)) rotas.push('__none');
   fillSelect('fRota','rota','Todas', temDist ? rotas : [], v=>({curta:'Curta (até 349 km)',longa:'Longa (350 km ou +)',__none:'Sem distância'}[v]));
-  const fr = document.getElementById('fRota'); fr.disabled = !temDist;
+  const fr = document.getElementById('fRota'); const frb = fr.querySelector('.ms-btn'); if(frb) frb.disabled = !temDist;
   fr.title = temDist ? 'Curta: até 349 km · Longa: 350 km ou mais (Distância total)' : 'Disponível a partir da próxima base carregada';
   const sts = STAGES.map(s=>s.k); if(DATA.loads.some(l=>l.status===UNMAPPED)) sts.push(UNMAPPED);
   if(lateCalculavel()) sts.push('__late');
@@ -972,10 +1037,7 @@ function renderAudit(filtered){
 
 /* ====== Render ====== */
 function render(){ renderFilters(); const list = applyFilters(); renderKPIs(list); renderMatrix(list); renderAudit(list); }
-[['fData','data'],['fDest','dest'],['fForn','forn'],['fTransp','transp'],['fRota','rota'],['fStatus','status']].forEach(([id,k])=>{
-  document.getElementById(id).addEventListener('change', e=>{ F[k]=e.target.value; render(); });
-});
-document.getElementById('btnClear').onclick = ()=>{ Object.keys(F).forEach(k=>F[k]=''); document.getElementById('fDT').value=''; render(); };
+document.getElementById('btnClear').onclick = ()=>{ resetF(); MS_OPEN = null; document.getElementById('fDT').value=''; render(); };
 document.getElementById('fDT').addEventListener('input', e=>{ F.dt = e.target.value; render(); });
 function esc(s){ return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 // atraso acompanha o relógio: recalcula a cada 5 minutos
