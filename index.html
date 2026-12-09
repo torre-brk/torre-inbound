@@ -834,10 +834,22 @@ function renderMatrix(list){
 }
 
 /* ====== Detalhe ====== */
-const DCOLS = [
-  {k:'dt',t:'DT'},{k:'placa',t:'Placa'},{k:'transp',t:'Transportadora'},{k:'forn',t:'Fornecedor'},{k:'dest',t:'Destino'},
-  {k:'status',t:'Status'},{k:'chegOrig',t:'Chegada na origem',d:1},{k:'saida',t:'Saída da origem',d:1},{k:'chegDest',t:'Chegada no destino',d:1}
-];
+/* DT exibida só com o número antes do "-" (0098800524-V0050417597 → 0098800524) */
+const dtShow = dt => String(dt??'').split('-')[0].trim();
+/* Colunas do detalhamento. Pendente e Seguindo p/ Origem usam um layout próprio */
+const COLDEF = {
+  dt:{t:'DT'}, coleta:{t:'Data de coleta',d:1}, entrega:{t:'Data de entrega',d:1}, placa:{t:'Placa'},
+  transp:{t:'Transportadora'}, forn:{t:'Fornecedor'}, dest:{t:'Destino'}, status:{t:'Status'},
+  chegOrig:{t:'Chegada na origem',d:1}, saida:{t:'Saída da origem',d:1}, chegDest:{t:'Chegada no destino',d:1}
+};
+const LAYOUT_PADRAO = ['dt','placa','transp','forn','dest','status','chegOrig','saida','chegDest'];
+const LAYOUT_PRE = ['dt','coleta','entrega','transp','forn','dest','status'];
+const PRE_STATUS = ['Pendente','Seguindo p/ Origem'];
+function detailCols(rows){
+  const keys = rows.length && rows.every(r=>PRE_STATUS.includes(r.status)) ? LAYOUT_PRE : LAYOUT_PADRAO;
+  return keys.map(k=>({k, ...COLDEF[k]}));
+}
+const DCOLS = LAYOUT_PADRAO.map(k=>({k, ...COLDEF[k]}));
 function openDetail(set,label){
   currentDetail = {set,label}; dSort = {k:null,dir:1};
   renderDetail();
@@ -847,29 +859,40 @@ function openDetail(set,label){
 function renderDetail(){
   const {set,label} = currentDetail;
   const rows = set.slice();
+  const cols = detailCols(rows);
   if(dSort.k){
-    const k=dSort.k, col=DCOLS.find(c=>c.k===k);
+    const k=dSort.k, col=COLDEF[k];
     rows.sort((a,b)=>{
       if(col.d){ const x=a[k], y=b[k]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return dSort.dir*(x-y); }
       if(k==='status') return dSort.dir*(STAGE_ORDER[a.status]-STAGE_ORDER[b.status]);
+      if(k==='dt') return dSort.dir*dtShow(a.dt).localeCompare(dtShow(b.dt),'pt-BR',{numeric:true});
       return dSort.dir*String(a[k]||'').localeCompare(String(b[k]||''),'pt-BR',{numeric:true});
     });
   } else rows.sort((a,b)=>(b.coleta??0)-(a.coleta??0));
-  currentDetail.rows = rows;
+  currentDetail.rows = rows; currentDetail.cols = cols;
   document.getElementById('xMsg').textContent = '';
   const nl = rows.filter(r=>r.late).length;
   document.getElementById('dSub').textContent = `${label} · ${rows.length} ${rows.length===1?'DT':'DTs'}${nl?` · ${nl} em atraso`:''}`;
   const t = document.getElementById('detail');
-  const head = '<thead><tr>' + DCOLS.map(c=>`<th class="${dSort.k===c.k?'on':''}"><button type="button" data-k="${c.k}">${c.t}<span class="ar">${dSort.k===c.k?(dSort.dir>0?'▲':'▼'):'↕'}</span></button></th>`).join('') + '</tr></thead>';
+  const head = '<thead><tr>' + cols.map(c=>`<th class="${dSort.k===c.k?'on':''}"><button type="button" data-k="${c.k}">${c.t}<span class="ar">${dSort.k===c.k?(dSort.dir>0?'▲':'▼'):'↕'}</span></button></th>`).join('') + '</tr></thead>';
   const ni = '<td class="na">Não informado</td>';
-  const txt = v => v ? `<td>${esc(v)}</td>` : ni;
-  const dtc = v => v!=null ? `<td>${fmtDT(v)}</td>` : ni;
-  const body = rows.map(r=>`<tr class="${r.late?'is-late':''}">
-    <td class="dt">${esc(r.dt)}</td>${txt(r.placa)}${txt(r.transp)}<td>${esc(r.forn)}</td><td>${esc(r.dest)}</td>
-    <td><span class="chip ${STAGE_CLS[r.status]}">${r.status}</span>${r.status===UNMAPPED && r.statusOrig?`<span class="orig">${esc(r.statusOrig.split('/')[0].trim())}</span>`:''}${r.late?`<span class="orig late-txt">${esc(r.lateWhy)}</span>`:''}</td>
-    ${dtc(r.chegOrig)}${dtc(r.saida)}${dtc(r.chegDest)}</tr>`).join('');
-  t.innerHTML = head + '<tbody>' + (body || `<tr><td colspan="${DCOLS.length}" class="empty">Nenhuma carga.</td></tr>`) + '</tbody>';
+  const cell = (r,c) => {
+    if(c.k==='dt') return `<td class="dt">${esc(dtShow(r.dt))}</td>`;
+    if(c.k==='status') return `<td><span class="chip ${STAGE_CLS[r.status]}">${r.status}</span>${r.status===UNMAPPED && r.statusOrig?`<span class="orig">${esc(r.statusOrig.split('/')[0].trim())}</span>`:''}${r.late?`<span class="orig late-txt">${esc(r.lateWhy)}</span>`:''}</td>`;
+    if(c.d) return r[c.k]!=null ? `<td>${fmtDT(r[c.k])}</td>` : ni;
+    if(c.k==='forn' || c.k==='dest') return `<td>${esc(r[c.k])}</td>`;
+    return r[c.k] ? `<td>${esc(r[c.k])}</td>` : ni;
+  };
+  const body = rows.map(r=>`<tr class="${r.late?'is-late':''}">${cols.map(c=>cell(r,c)).join('')}</tr>`).join('');
+  t.innerHTML = head + '<tbody>' + (body || `<tr><td colspan="${cols.length}" class="empty">Nenhuma carga.</td></tr>`) + '</tbody>';
   t.querySelectorAll('th button').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; dSort = {k, dir: dSort.k===k ? -dSort.dir : 1}; renderDetail(); });
+}
+/* Valor de cada coluna para copiar/exportar */
+function exportValue(r,c,asDate){
+  if(c.k==='dt') return dtShow(r.dt);
+  if(c.d) return r[c.k]!=null ? (asDate ? new Date(r[c.k]) : fmtDT(r[c.k])) : 'Não informado';
+  if(c.k==='placa') return r.placa || 'Não informado';
+  return r[c.k] ?? '';
 }
 /* Exportar o detalhamento para Excel (mesmas colunas e ordem da tela) */
 let DL = null;
@@ -879,12 +902,10 @@ document.getElementById('btnXls').onclick = async ()=>{
   const b = document.getElementById('btnXls'), msg = document.getElementById('xMsg');
   if(!DL || !currentDetail || typeof XLSX==='undefined'){ msg.textContent = 'Exportação indisponível nesta visualização.'; return; }
   const dt = t => t!=null ? new Date(t) : 'Não informado';
-  const data = currentDetail.rows.map(r=>({
-    'DT': r.dt, 'Placa': r.placa || 'Não informado', 'Transportadora': r.transp || '', 'Fornecedor': r.forn, 'Destino': r.dest,
-    'Status': r.status, 'Chegada na origem': dt(r.chegOrig), 'Saída da origem': dt(r.saida), 'Chegada no destino': dt(r.chegDest)
-  }));
+  const cols = currentDetail.cols || DCOLS;
+  const data = currentDetail.rows.map(r=>Object.fromEntries(cols.map(c=>[c.t, exportValue(r,c,true)])));
   const ws = XLSX.utils.json_to_sheet(data, {cellDates:true, dateNF:'dd/mm/yyyy hh:mm'});
-  ws['!cols'] = [{wch:24},{wch:10},{wch:30},{wch:24},{wch:20},{wch:20},{wch:18},{wch:18},{wch:18}];
+  ws['!cols'] = cols.map(c=>({wch: c.d ? 18 : c.k==='transp' ? 30 : c.k==='placa' ? 10 : 22}));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Cargas');
   const buf = XLSX.write(wb, {bookType:'xlsx', type:'array', cellDates:true});
   const d = new Date(nowOperacao());
@@ -899,10 +920,9 @@ document.getElementById('btnXls').onclick = async ()=>{
 document.getElementById('btnCopy').onclick = async ()=>{
   const msg = document.getElementById('xMsg');
   if(!currentDetail) return;
-  const cols = ['DT','Placa','Transportadora','Fornecedor','Destino','Status','Chegada na origem','Saída da origem','Chegada no destino'];
+  const cols = currentDetail.cols || DCOLS;
   const cell = v => String(v??'').replace(/[\t\r\n]+/g,' ');
-  const ev = t => t!=null ? fmtDT(t) : 'Não informado';
-  const lines = [cols.join('\t')].concat(currentDetail.rows.map(r=>[/^\d+$/.test(r.dt) ? `="${r.dt}"` : r.dt, r.placa||'Não informado', r.transp, r.forn, r.dest, r.status, ev(r.chegOrig), ev(r.saida), ev(r.chegDest)].map(cell).join('\t')));
+  const lines = [cols.map(c=>c.t).join('\t')].concat(currentDetail.rows.map(r=>cols.map(c=>{ const v = exportValue(r,c,false); return c.k==='dt' && /^\d+$/.test(v) ? `="${v}"` : v; }).map(cell).join('\t')));
   const text = lines.join('\r\n');
   let ok = false;
   try{ await navigator.clipboard.writeText(text); ok = true; }catch(_){
@@ -936,7 +956,7 @@ function renderAudit(filtered){
   document.getElementById('auditSum').textContent = `${7-fails-atts} de 7 validações ok${atts?` · ${atts} em atenção`:''}${fails?` · ${fails} com falha`:''} · ${DATA.inc.length} inconsistências`;
   const badge = ok => ok===true ? '<span class="ok">OK</span>' : ok==='att' ? '<span class="att">ATENÇÃO</span>' : '<span class="fail">FALHA</span>';
   const cols = FIELDS.map(f=>{ const h=M.columns?.[f.k]; return `<tr><td>${f.label}</td><td>${h?`Coluna ${h.col} · "${esc(h.header)}" <span class="na">(${h.by})</span>`:'<span class="late-txt">Não identificado</span>'}</td></tr>`; }).join('');
-  const incRows = DATA.inc.map(i=>`<tr><td class="dt">${esc(i.dt)}</td><td>${esc(i.campo)}</td><td>${esc(i.info)}</td><td>${esc(i.motivo)}</td><td>${esc(i.trat)}</td></tr>`).join('');
+  const incRows = DATA.inc.map(i=>`<tr><td class="dt">${esc(dtShow(i.dt))}</td><td>${esc(i.campo)}</td><td>${esc(i.info)}</td><td>${esc(i.motivo)}</td><td>${esc(i.trat)}</td></tr>`).join('');
   document.getElementById('audit').innerHTML = `
     <div><h4>Validações</h4><ul class="checks">${v.map(x=>`<li>${badge(x.ok)}<div>${x.t}<small>${esc(x.d)}</small></div></li>`).join('')}</ul></div>
     <div><h4>Estrutura reconhecida</h4><table class="kv"><tbody>
