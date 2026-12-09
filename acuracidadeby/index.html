@@ -241,7 +241,6 @@ details.about summary{cursor:pointer;padding:9px 14px;font-weight:600;color:var(
       <select id="fFab" aria-label="Fábrica"></select>
       <select id="fOrig" aria-label="Origem"></select>
       <button class="btn" id="btnClear" type="button">Limpar</button>
-      <label class="btn pri" for="fileIn" title="Atualiza só dezembro; julho a novembro ficam fixos">↑ Carregar base</label>
       <input id="fileIn" type="file" accept=".xlsx,.xls,.xlsm" hidden>
       <button class="btn ico" id="btnFull" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
     </div>
@@ -280,7 +279,7 @@ details.about summary{cursor:pointer;padding:9px 14px;font-weight:600;color:var(
       <div>Arquivo<b id="mFile">—</b></div>
       <div>Histórico fixo (jul a nov)<b id="mHist">—</b></div>
       <div><table><tbody id="mSteps"></tbody></table></div>
-      <p>Julho a novembro ficam fixos no painel. O botão Carregar base atualiza só dezembro: da planilha enviada entram apenas as viagens com coleta em dezembro, mesmo que ela traga outras datas. Tratamento: exclusão das viagens sem Nº do veículo; uma viagem por Movimentação (prevalece a linha com Event Arrived-Pickup preenchido e, depois, a de coleta mais recente); exclusão da transportadora Guerra, da origem Valinhos e das viagens sem destino (Consignee Description vazio). Datas lidas sem a sigla de fuso. Status: OK = Delivery igual ou posterior ao Pickup · Somente origem = só Pickup · Somente destino = só Delivery · Chegada indevida = Pickup posterior ao Delivery · Viagem sem chegadas = nenhum dos dois. Falhas = todas as viagens fora de OK. A linha tracejada no ranking marca onde se acumulam 80% das falhas.</p>
+      <p>Julho a novembro ficam fixos no painel. Dezembro é atualizado com a base mais recente publicada neste painel: entram apenas as viagens com coleta em dezembro, mesmo que a planilha traga outras datas. Tratamento: exclusão das viagens sem Nº do veículo; uma viagem por Movimentação (prevalece a linha com Event Arrived-Pickup preenchido e, depois, a de coleta mais recente); exclusão da transportadora Guerra, da origem Valinhos e das viagens sem destino (Consignee Description vazio). Datas lidas sem a sigla de fuso. Status: OK = Delivery igual ou posterior ao Pickup · Somente origem = só Pickup · Somente destino = só Delivery · Chegada indevida = Pickup posterior ao Delivery · Viagem sem chegadas = nenhum dos dois. Falhas = todas as viagens fora de OK. A linha tracejada no ranking marca onde se acumulam 80% das falhas.</p>
     </div>
   </details>
 </main>
