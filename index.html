@@ -1157,6 +1157,59 @@ document.getElementById('fileIn').addEventListener('change', async e=>{
   const rows = sampleRows();
   setData({...processRows(rows, 0, {file:'Exemplo', updated:nowOperacao(), sheets:['Exemplo'], sheet:'Exemplo'}), sample:true});
 })();
+
+/* ====== Dados ao vivo pela API ======
+   Ao abrir (e a cada 5 min) o painel busca a API, converte para o mesmo formato do relatório EPT
+   e aplica as mesmas regras. Se a API falhar ou vier incompleta, fica a última base publicada. */
+const API_URL = 'https://somehow-drain-cocktail-renewal.trycloudflare.com/dados';
+function apiToRows(payload){
+  let gen = null;
+  const pickGen = o => { if(!o || typeof o!=='object' || Array.isArray(o)) return;
+    for(const [k,v] of Object.entries(o)) if(typeof v!=='object' && /gera|atualiz|update|timestamp|extra/i.test(k)){ const t=parseDate(v); if(t){ gen=t; return; } } };
+  if(typeof payload==='string'){
+    const t=payload.trim(); if(t.startsWith('[')||t.startsWith('{')) return apiToRows(JSON.parse(t));
+    const first=t.split('\n')[0]; const sep=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
+    const out=[]; let row=[],cur='',q=false;
+    for(let i=0;i<t.length;i++){ const ch=t[i];
+      if(q){ if(ch==='"'){ if(t[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=ch; }
+      else if(ch==='"') q=true; else if(ch===sep){row.push(cur);cur='';} else if(ch==='\n'){row.push(cur.replace(/\r$/,''));out.push(row);row=[];cur='';} else cur+=ch; }
+    if(cur||row.length){row.push(cur);out.push(row);}
+    return {rows: out, gen};
+  }
+  let list = payload;
+  if(payload && !Array.isArray(payload)){
+    pickGen(payload); if(payload.meta) pickGen(payload.meta);
+    const k=['dados','data','rows','items','records','result','results'].find(k=>Array.isArray(payload[k]));
+    list = k ? payload[k] : (Object.values(payload).find(Array.isArray) || []);
+  }
+  if(!list.length) return {rows:[], gen};
+  const val = v => v==null ? '' : (typeof v==='object' ? JSON.stringify(v) : String(v));
+  if(Array.isArray(list[0])) return {rows: list.map(r=>r.map(val)), gen};
+  const cols=[]; list.forEach(o=>Object.keys(o||{}).forEach(k=>{ if(!cols.includes(k)) cols.push(k); }));
+  return {rows: [cols.map(c=>String(c).replace(/_/g,' '))].concat(list.map(o=>cols.map(c=>val(o?.[c])))), gen};
+}
+let API_BUSY = false;
+async function loadAPI(){
+  if(API_BUSY) return; API_BUSY = true;
+  try{
+    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 25000);
+    const r = await fetch(API_URL, {cache:'no-store', signal:ctl.signal}); clearTimeout(to);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const txt = await r.text(); let data; try{ data = JSON.parse(txt); }catch(_){ data = txt; }
+    const {rows, gen} = apiToRows(data);
+    if(rows.length < 2) throw new Error('API sem registros');
+    const hi = Math.max(0, rows.findIndex(row=>row && row.some(c=>/movimentacao/.test(norm(c)))));
+    const res = processRows(rows, hi, {file:'API (dados ao vivo)', updated: gen || nowOperacao(), sheets:['API'], sheet:'API'});
+    if(res.meta.critical.length || !res.loads.length) throw new Error('API sem os campos esperados: '+res.meta.critical.map(labelOf).join(', '));
+    if(gen && DATA && !DATA.sample && DATA.meta.updated && gen < DATA.meta.updated) return; // base publicada é mais nova
+    const keep = JSON.parse(JSON.stringify(F)), first = !DATA || DATA.meta.file !== 'API (dados ao vivo)';
+    setData({...res, sample:false});
+    if(!first){ Object.assign(F, keep); render(); }
+  }catch(e){ console.warn('Torre Inbound: API indisponível, mantendo a última base publicada.', e && e.message); }
+  finally{ API_BUSY = false; }
+}
+loadAPI();
+setInterval(loadAPI, 5*60*1000);
 </script>
 
 </body></html>
