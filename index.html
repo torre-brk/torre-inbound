@@ -317,6 +317,7 @@ function renameDest(orig, consig){
   const n = norm(orig);
   if(/^specialpack\b/.test(n)) return 'SPECIALPACK'; // qualquer variação do nome
   if(/^maila\b/.test(n)) return 'MAILA';
+  if(/^mk log/.test(n)) return 'MK LOG'; // MK LOG LTDA e MK LOGISTICA LTDA
   return DEST_MAP[n] || String(orig??'').trim();
 }
 /* Padronização dos fornecedores pelo código do Expedidor (coluna F; se ausente, sufixo da DT) */
@@ -447,6 +448,7 @@ function renameForn(l){
   const r = (c && FORN_MAP[c]) || FORN_NAME_MAP[norm(l.fornOrig)] || cleanForn(l.fornOrig);
   if(/^specialpack\b/.test(norm(l.fornOrig))) return 'SPECIALPACK';
   if(/^maila\b/.test(norm(l.fornOrig))) return 'MAILA';
+  if(/^mk log/.test(norm(l.fornOrig))) return 'MK LOG';
   return FORN_FINAL_MAP[norm(r)] || FORN_FINAL_MAP[norm(l.fornOrig)] || r;
 }
 const isHubItupeva = l => [l.forn, l.dest].some(x => /hub itupeva/.test(norm(x)));
