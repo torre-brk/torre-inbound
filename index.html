@@ -1208,8 +1208,8 @@ async function loadAPI(){
   }catch(e){ console.warn('Torre Inbound: API indisponível, mantendo a última base publicada.', e && e.message); }
   finally{ API_BUSY = false; }
 }
-/* API pausada: para reativar, mudar API_ATIVA para true */
-const API_ATIVA = false;
+/* API ligada: para pausar, mudar API_ATIVA para false */
+const API_ATIVA = true;
 if(API_ATIVA){ loadAPI(); setInterval(loadAPI, 5*60*1000); }
 </script>
 
